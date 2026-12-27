@@ -1,0 +1,21 @@
+Punten, Gas! versi 0.3
+Kode, model 3D, tekstur, bunyi, dan naskah permainan dibuat khusus untuk permainan ini.
+
+DATA PETA
+Denah jalan, sungai, lahan, dan tapak bangunan berasal dari OpenStreetMap.
+(c) OpenStreetMap contributors. Data diambil 25 Desember 2026.
+Lisensi: Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+Keterangan: https://www.openstreetmap.org/copyright
+Berkas data/peta.js adalah basis data turunan dari data tersebut dan disediakan di bawah ODbL 1.0 yang sama.
+Di dalam permainan, jarak di peta dirapatkan menjadi 60% dan sebagian rumah dijarangkan; susunan jalannya tetap mengikuti data asli.
+Yang dikarang: tinggi dan muka bangunan, isi komplek militer, letak warung, dan semua tempat cerita.
+
+MUSIK LATAR
+musik/es-lilin.mp3 dan musik/tong-diceungceurikan.mp3 berasal dari rekaman yang disediakan pemilik proyek
+(kanal YouTube berlogo NCSS). Hak pakainya perlu dipastikan pemilik proyek sebelum permainan dijual.
+
+PUSTAKA DAN HURUF
+three.js r170 (c) three.js authors, lisensi MIT.
+Titan One, Carter One, Patrick Hand, Plus Jakarta Sans: SIL Open Font License 1.1.
+
+Tokoh, merek, nama usaha, dan isi komplek militer dalam permainan ini karangan.
