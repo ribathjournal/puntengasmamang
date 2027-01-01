@@ -1,0 +1,17 @@
+node_modules/
+.DS_Store
+*.log
+# hasil build dan kunci tanda tangan aplikasi: jangan pernah diunggah
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+ios/App/Pods/
+ios/App/build/
+android/kunci-rilis*
+www

@@ -1,0 +1,14 @@
+{
+  "appId": "id.puntengas.app",
+  "appName": "Punten, Gas!",
+  "webDir": "www",
+  "backgroundColor": "#1b1712",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#1b1712"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1b1712"
+  }
+}

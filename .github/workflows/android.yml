@@ -1,0 +1,80 @@
+# Membangun aplikasi Android di server GitHub, jadi tidak perlu Android Studio di komputer sendiri.
+# Hasilnya ada di tab Actions > pilih yang paling atas > bagian Artifacts:
+#   punten-gas-coba   : APK untuk dicoba langsung di HP
+#   punten-gas-rilis  : AAB untuk diunggah ke Play Store
+# AAB baru bertanda tangan kalau empat rahasia kunci sudah diisi.
+name: Bangun aplikasi Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'gaya.css', 'data/**', 'fonts/**', 'js/**', 'lib/**', 'musik/**', 'suara/**', 'aplikasi-android/**', '.github/workflows/android.yml']
+permissions:
+  contents: read
+concurrency:
+  group: android
+  cancel-in-progress: true
+jobs:
+  bangun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: aplikasi-android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: aplikasi-android/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Pasang Capacitor dan salin isi game
+        run: |
+          mkdir -p www
+          cp -r ../index.html ../gaya.css ../lisensi.txt ../data ../fonts ../js ../lib ../musik ../suara www/
+          npm ci
+          npx cap sync android
+      - name: Siapkan kunci tanda tangan
+        env:
+          KUNCI_BASE64: ${{ secrets.KUNCI_BASE64 }}
+          KUNCI_SANDI: ${{ secrets.KUNCI_SANDI }}
+          KUNCI_ALIAS: ${{ secrets.KUNCI_ALIAS }}
+          KUNCI_SANDI_ALIAS: ${{ secrets.KUNCI_SANDI_ALIAS }}
+        run: |
+          if [ -n "$KUNCI_BASE64" ]; then
+            echo "$KUNCI_BASE64" | base64 --decode > android/kunci-rilis.jks
+            {
+              echo "storeFile=kunci-rilis.jks"
+              echo "storePassword=$KUNCI_SANDI"
+              echo "keyAlias=${KUNCI_ALIAS:-punten-gas}"
+              echo "keyPassword=${KUNCI_SANDI_ALIAS:-$KUNCI_SANDI}"
+            } > android/keystore.properties
+            echo "Kunci ditemukan, AAB akan bertanda tangan."
+          else
+            echo "::warning::Kunci belum diisi. AAB tetap dibuat, tetapi belum bisa diunggah ke Play Store."
+          fi
+      - name: Bangun APK coba dan AAB rilis
+        env:
+          NOMOR_BANGUN: ${{ github.run_number }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Hapus kunci dari server
+        if: always()
+        run: rm -f android/kunci-rilis.jks android/keystore.properties
+      - uses: actions/upload-artifact@v7
+        with:
+          name: punten-gas-coba
+          path: aplikasi-android/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: punten-gas-rilis
+          path: aplikasi-android/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error

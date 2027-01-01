@@ -1,5 +1,5 @@
-Punten, Gas! versi 0.3
-Kode, model 3D, tekstur, bunyi, dan naskah permainan dibuat khusus untuk permainan ini.
+Punten, Gas! versi 0.4
+Kode, model 3D, tekstur, bunyi efek, dan naskah permainan dibuat khusus untuk permainan ini.
 
 DATA PETA
 Denah jalan, sungai, lahan, dan tapak bangunan berasal dari OpenStreetMap.
@@ -9,6 +9,15 @@ Keterangan: https://www.openstreetmap.org/copyright
 Berkas data/peta.js adalah basis data turunan dari data tersebut dan disediakan di bawah ODbL 1.0 yang sama.
 Di dalam permainan, jarak di peta dirapatkan menjadi 60% dan sebagian rumah dijarangkan; susunan jalannya tetap mengikuti data asli.
 Yang dikarang: tinggi dan muka bangunan, isi komplek militer, letak warung, dan semua tempat cerita.
+
+GERAKAN TOKOH
+Klip gerakan dari Universal Animation Library dan Universal Animation Library 2 (versi Standard) karya Quaternius.
+Lisensi: CC0 1.0. https://quaternius.com
+Klipnya dipindahkan ke rangka tokoh permainan ini dan disesuaikan langkahnya.
+
+SUARA TOKOH
+Semua suara tokoh dibuat dengan kecerdasan buatan memakai model VoxCPM2 (OpenBMB, lisensi Apache 2.0), bukan rekaman orang.
+https://huggingface.co/openbmb/VoxCPM2
 
 MUSIK LATAR
 musik/es-lilin.mp3 dan musik/tong-diceungceurikan.mp3 berasal dari rekaman yang disediakan pemilik proyek

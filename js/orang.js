@@ -1,6 +1,7 @@
-// orang.js — warga kampung: satu geometri berkulit (skinned) per macam orang, gerak dihitung langsung (tanpa berkas animasi).
+// orang.js — warga kampung: satu geometri berkulit (skinned) per macam orang. Geraknya diputar dari klip (gerak.js); hanya naik motor, melambai, dan tambahan kecil yang dihitung.
 import { THREE, Rakit, L, PI, TAU, rgb, gelap, adon, campur, jepit, redam, halus } from './inti.js';
 import { bahanDunia } from './bahan.js';
+import { Pemutar, punyaKlip } from './gerak.js';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
 // rangka: [induk, x, y, z] posisi sendi saat berdiri
@@ -56,8 +57,8 @@ export function buatGeometri(o) {
   R.w(kulit); cincin(R, [{ c: [0, 1.3, .0], rx: .056, rz: .056, t: [1] }, { c: [0, 1.36, .004], rx: .05, rz: .052, t: [1, 2, .4] }, { c: [0, 1.4, .01], rx: .052, rz: .054, t: [2] }], 10);
   // ---- lengan
   for (const s of [1, -1]) {
-    const a = s > 0 ? T.laK : T.laN, b = s > 0 ? T.lbK : T.lbN, h = s > 0 ? T.tgK : T.tgN, k = cewek ? .88 : 1;
-    R.w(kulit); cincin(R, [{ c: [s * .165, 1.275, 0], rx: .05 * k, rz: .052 * k, t: [1, a, .4] }, { c: [s * .187, 1.22, 0], rx: .052 * k, rz: .054 * k, t: [a] }, { c: [s * .208, 1.12, -.004], rx: .045 * k, rz: .047 * k, t: [a] }, { c: [s * .222, 1.035, -.008], rx: .039 * k, rz: .041 * k, t: [a, b, .5] }, { c: [s * .23, .97, -.004], rx: .04 * k, rz: .041 * k, t: [b] }, { c: [s * .24, .86, .006], rx: .031 * k, rz: .033 * k, t: [b] }, { c: [s * .245, .805, .01], rx: .026 * k, rz: .03 * k, t: [b, h, .5] }], 9);
+    const a = s > 0 ? T.laK : T.laN, b = s > 0 ? T.lbK : T.lbN, h = s > 0 ? T.tgK : T.tgN, k = cewek ? .88 : 1, kl = bj.lengan === 'panjang' ? k * .62 : k; /* di bawah lengan panjang kulitnya ditipiskan supaya tidak menembus kain waktu siku ditekuk */
+    R.w(kulit); cincin(R, [{ c: [s * .165, 1.275, 0], rx: .05 * kl, rz: .052 * kl, t: [1, a, .4] }, { c: [s * .187, 1.22, 0], rx: .052 * kl, rz: .054 * kl, t: [a] }, { c: [s * .208, 1.12, -.004], rx: .045 * kl, rz: .047 * kl, t: [a] }, { c: [s * .222, 1.035, -.008], rx: .039 * kl, rz: .041 * kl, t: [a, b, .5] }, { c: [s * .23, .97, -.004], rx: .04 * kl, rz: .041 * kl, t: [b] }, { c: [s * .24, .86, .006], rx: .031 * k, rz: .033 * k, t: [b] }, { c: [s * .245, .805, .01], rx: .026 * k, rz: .03 * k, t: [b, h, .5] }], 9);
     const lg = bj.lengan ?? 'pendek'; if (lg !== 'buntung') { R.w(bj.warnaLengan || bw2, mot, { su: bj.su ?? 1 }); const c = [{ c: [s * .108, 1.31, -.002], rx: .034, rz: .056, t: [1] }, { c: [s * .145, 1.298, -.001], rx: .05, rz: .063, t: [1, a, .8] }, { c: [s * .172, 1.27, 0], rx: .058 * k, rz: .063 * k, t: [1, a, .4] }, { c: [s * .19, 1.215, 0], rx: .0585 * k, rz: .0625 * k, t: [a] }]; if (lg === 'pendek') c.push({ c: [s * .209, 1.112, -.004], rx: .06 * k, rz: .064 * k, t: [a], f: .92 }, { c: [s * .209, 1.111, -.004], rx: .046 * k, rz: .048 * k, t: [a], f: .5 }); else c.push({ c: [s * .222, 1.035, -.008], rx: .053 * k, rz: .055 * k, t: [a, b, .5] }, { c: [s * .232, .93, 0], rx: .05 * k, rz: .052 * k, t: [b] }, { c: [s * .243, .825, .008], rx: .042 * k, rz: .045 * k, t: [b], f: .9 }, { c: [s * .243, .824, .008], rx: .028, rz: .03, t: [b], f: .5 }); cincin(R, c, 10); }
     tul(h); R.w(kulit); R.bola(s * .25, .755, .014, .03, .05, .038, 9, 7); R.bola(s * .25, .708, .02, .024, .032, .032, 8, 6); R.pipa([[s * .24, .775, .035], [s * .234, .745, .06], [s * .234, .72, .064]], .0125, 5);
     if (o.ban && s > 0) { R.w(o.ban); cincin(R, [{ c: [s * .208, 1.1, -.004], rx: .06, rz: .062, t: [a] }, { c: [s * .2, 1.17, -.002], rx: .068, rz: .072, t: [a] }], 10); }
@@ -102,7 +103,7 @@ export class Orang {
     const tl = SENDI.map(s => new THREE.Bone()); SENDI.forEach((s, i) => { const p = s[0] < 0 ? [0, 0, 0] : SENDI[s[0]].slice(1); tl[i].position.set(s[1] - p[0], s[2] - p[1], s[3] - p[2]); tl[i].userData.r = tl[i].position.clone(); if (s[0] >= 0) tl[s[0]].add(tl[i]); });
     const m = this.mesh = new THREE.SkinnedMesh(g, bahanDunia); m.add(tl[0]); m.bind(new THREE.Skeleton(tl)); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new V3(0, .9, 0), 1.5);
     this.t = tl; const s = preset.skala ?? 1; m.scale.setScalar(s); tl[2].scale.setScalar(preset.kepalaBesar ?? 1.17);
-    this.fase = Math.random() * 6; this.kedip = Math.random() * 4; this.aksi = 'diam'; this.v = 0; this.bicara = 0; this.hadap = 0; this.tw = Math.random() * 9; this.campur = 1; this.pose = tl.map(() => new THREE.Euler()); this.tgt = null; this.lihat = null; this.condong = 0; this.turun = 0;
+    this.kedip = Math.random() * 4; this.aksi = 'diam'; this.v = 0; this.bicara = 0; this.hadap = 0; this.tw = Math.random() * 9; this.lihat = null; this.condong = 0; this.toleh = 0; this.gerak = new Pemutar(); this.sekali = null; this.tempo = .9 + Math.random() * .2; const bw = preset.bawah?.jenis, bj = preset.baju?.jenis; this.langkah = preset.langkah || (bw === 'sarung' || bw === 'rok' || bj === 'gamis' || bj === 'daster' ? 'rok' : 'biasa'); this.buka = (preset.perut || 0) * .6 + ((preset.lebar || 1) - 1) * .2;
   }
   get pos() { return this.mesh.position; }
   arah(a) { this.hadap = a; this.mesh.rotation.y = a; return this; }
@@ -113,40 +114,44 @@ export class Orang {
     const ca = jepit((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), sa = Math.sqrt(1 - ca * ca); _b.copy(kutub).addScaledVector(_a, -kutub.dot(_a)).normalize(); _c.copy(_a).multiplyScalar(ca).addScaledVector(_b, sa); // arah ruas 1
     _d.copy(B.userData.r).normalize(); A.quaternion.setFromUnitVectors(_d, _c); _b.copy(_a).multiplyScalar(d).addScaledVector(_c, -l1).normalize(); _q.copy(A.quaternion).invert(); _b.applyQuaternion(_q); _d.copy(C.userData.r).normalize(); B.quaternion.setFromUnitVectors(_d, _b);
   }
-  perbarui(dt, w) {
-    const t = this.t, a = this.aksi; this.tw += dt; const tw = this.tw; for (const i of [1, 2, 3, 4, 6, 7, 9, 10, 11, 12, 13, 14, 5, 8]) t[i].rotation.set(0, 0, 0); const R0 = t[0]; R0.position.copy(R0.userData.r); R0.rotation.set(0, 0, 0);
-    const nafas = Math.sin(tw * 1.7) * .5 + .5; t[1].scale.set(1 + nafas * .006, 1, 1 + nafas * .014);
-    let lenganBebas = true;
-    if (a === 'jalan' || a === 'lari' || a === 'panggul' || a === 'jinjing') {
-      const lari = a === 'lari', v = this.v || (lari ? 3.4 : 1.4), sk = this.o.skala ?? 1; this.fase += dt * v / sk * (lari ? 2.75 : 4.1); const f = this.fase, s = Math.sin(f), c = Math.cos(f), A = lari ? .95 : jepit(.28 + v * .24, 0, .62);
-      t[T.phK].rotation.x = -s * A - (lari ? .18 : .04); t[T.phN].rotation.x = s * A - (lari ? .18 : .04); const lt = q => Math.max(0, q) * (lari ? 1.6 : .95) + (lari ? .25 : .08); t[T.btK].rotation.x = lt(-Math.sin(f - 1.15)) ; t[T.btN].rotation.x = lt(Math.sin(f - 1.15)); t[T.kkK].rotation.x = -.12 + s * .25; t[T.kkN].rotation.x = -.12 - s * .25;
-      R0.position.y += -Math.abs(s) * (lari ? .05 : .025) + (lari ? .02 : 0); R0.rotation.y = s * .1; R0.rotation.z = c * .03; t[1].rotation.y = -s * .18; t[1].rotation.x = lari ? .2 : .04; t[2].rotation.y = s * .08; t[2].rotation.x = lari ? -.12 : 0;
-      t[T.laK].rotation.set(s * A * (lari ? 1.0 : .75), 0, .1); t[T.laN].rotation.set(-s * A * (lari ? 1.0 : .75), 0, -.1); t[T.lbK].rotation.x = lari ? -1.45 : -.25 - Math.max(0, -s) * .35; t[T.lbN].rotation.x = lari ? -1.45 : -.25 - Math.max(0, s) * .35;
-      if (a === 'panggul') { t[1].rotation.z = .09; t[1].rotation.x = .1; t[2].rotation.z = -.16; }
-    } else if (a === 'naik') {
-      R0.position.set(0, .835, -.13 + this.condong * .02); R0.rotation.x = -.05; t[1].rotation.x = .2 + this.condong * .12; t[1].rotation.y = this.belok ? this.belok * .1 : 0; t[2].rotation.x = -.14 - this.condong * .1; t[2].rotation.y = (this.belok || 0) * .35;
-      this.ik(T.phK, T.btK, T.kkK, _k1.set(.2, -.5, .19), _k2.set(.42, .35, 1)); this.ik(T.phN, T.btN, T.kkN, _k1.set(-.2, -.5, .19), _k2.set(-.42, .35, 1)); t[T.kkK].rotation.x = -.1; t[T.kkN].rotation.x = -.1;
-      if (this.injak) { this.ik(T.phK, T.btK, T.kkK, _k1.set(.3, -.755, .1), _k2.set(.5, .2, 1)); }
-    } else if (a === 'duduk' || a === 'kantuk' || a === 'pusing') { const h = this.tinggiDuduk ?? .46; R0.position.y = h + .1; t[T.phK].rotation.set(-1.45, .12, 0); t[T.phN].rotation.set(-1.45, -.12, 0); t[T.btK].rotation.x = 1.42; t[T.btN].rotation.x = 1.42; t[1].rotation.x = .06; if (a === 'kantuk') { t[2].rotation.x = .38 + Math.sin(tw * .9) * .08; t[2].rotation.z = .18; t[1].rotation.x = .16; } t[T.laK].rotation.set(-.55, 0, .06); t[T.laN].rotation.set(-.55, 0, -.06); t[T.lbK].rotation.x = -.75; t[T.lbN].rotation.x = -.75; if (a === 'pusing') { t[1].rotation.x = .3; t[2].rotation.x = .3 + Math.sin(tw * 1.3) * .03; t[2].rotation.y = Math.sin(tw * 1.1) * .12; this.ik(T.laK, T.lbK, T.tgK, _k1.set(.15, .36, .17), _k2.set(1, -.7, .5)); this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.15, .36, .17), _k2.set(-1, -.7, .5)); } }
-    else if (a === 'jongkok') { R0.position.y = .36; R0.rotation.x = .15; t[T.phK].rotation.set(-1.95, .3, 0); t[T.phN].rotation.set(-1.95, -.3, 0); t[T.btK].rotation.x = 2.15; t[T.btN].rotation.x = 2.15; t[T.kkK].rotation.x = -.35; t[T.kkN].rotation.x = -.35; t[1].rotation.x = .3; t[2].rotation.x = -.35; t[T.laK].rotation.set(-.9, 0, 0); t[T.laN].rotation.set(-.9, 0, 0); t[T.lbK].rotation.x = -.6; t[T.lbN].rotation.x = -.6; }
-    else if (a === 'endap') { const v = this.v || 0; this.fase += dt * v * 7; const s = Math.sin(this.fase) * jepit(v * 1.4, 0, 1); R0.position.y -= .12; t[1].rotation.x = .55; t[2].rotation.x = -.5; t[T.phK].rotation.x = -.75 - s * .4; t[T.phN].rotation.x = -.75 + s * .4; t[T.btK].rotation.x = .95 + Math.max(0, s) * .5; t[T.btN].rotation.x = .95 + Math.max(0, -s) * .5; t[T.laK].rotation.set(-.7 + s * .2, 0, .15); t[T.laN].rotation.set(-.7 - s * .2, 0, -.15); t[T.lbK].rotation.x = -1.25; t[T.lbN].rotation.x = -1.25; }
-    else { // berdiri santai
-      const g = Math.sin(tw * .55); R0.position.x += g * .012; R0.rotation.z = g * .018; t[T.phK].rotation.z = -g * .018; t[T.phN].rotation.z = -g * .018; t[1].rotation.z = -g * .03; t[2].rotation.y = Math.sin(tw * .37) * .16; t[2].rotation.z = g * .03; t[T.laK].rotation.set(-.03 + g * .02, 0, .07); t[T.laN].rotation.set(-.03 - g * .02, 0, -.07); t[T.lbK].rotation.x = -.18; t[T.lbN].rotation.x = -.18;
-      if (a === 'pinggang') { this.ik(T.laK, T.lbK, T.tgK, _k1.set(.165, -.1, .06), _k2.set(1, 0, -.6)); this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.165, -.1, .06), _k2.set(-1, 0, -.6)); }
-      if (a === 'lambai') { t[T.laN].rotation.set(-.2, 0, -2.5 + Math.sin(tw * 9) * .12); t[T.lbN].rotation.set(0, 0, -.3 + Math.sin(tw * 9) * .42); t[2].rotation.z = .07; }
-      if (a === 'hormat') { this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.11, .5, .12), _k2.set(-1, .15, .1)); }
-      if (a === 'lipat') { this.ik(T.laK, T.lbK, T.tgK, _k1.set(-.1, .12, .17), _k2.set(.8, -.6, .2)); this.ik(T.laN, T.lbN, T.tgN, _k1.set(.1, .15, .19), _k2.set(-.8, -.6, .2)); }
-      if (a === 'kasih' || a === 'pegang') { this.ik(T.laK, T.lbK, T.tgK, _k1.set(.1, .06, a === 'kasih' ? .42 : .28), _k2.set(.6, -1, -.2)); this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.1, .06, a === 'kasih' ? .42 : .28), _k2.set(-.6, -1, -.2)); }
-      if (a === 'sapu') { const s = Math.sin(tw * 3.2); t[1].rotation.set(.22, s * .25, 0); this.ik(T.laK, T.lbK, T.tgK, _k1.set(.1 + s * .06, .02, .3), _k2.set(1, -.6, 0)); this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.02 + s * .1, -.14, .32), _k2.set(-1, -.4, 0)); }
+  // satu gerakan sekali jalan di atas sikap berdiri: bangkit sehabis mengangkat, kaget, dan sejenisnya
+  mainkan(klip, cepat = 1) { if (punyaKlip(klip)) { this.sekali = { klip, cepat }; this.gerak.t = 0; this.gerak.nama = '-'; } }
+  miring(i, x, y, z) { this.t[i].quaternion.premultiply(_q.setFromEuler(_eu.set(x, y, z))); }
+  perbarui(dt) {
+    const t = this.t, M = this.gerak, a = this.aksi, sk = this.o.skala ?? 1; this.tw += dt; const tw = this.tw; if (this.bicara > 0) { this.bicara -= dt; this.sisaBicara = .5; } else this.sisaBicara = Math.max(0, (this.sisaBicara || 0) - dt);
+    const ngomong = this.sisaBicara > 0, beban = a === 'panggul' || this.memanggul, maju = a === 'jalan' || a === 'lari' || a === 'panggul' || a === 'jinjing'; if (this.sekali && a !== 'diam') this.sekali = null;
+    // pilih klip; pergantian klip selalu dilebur supaya badan tidak meloncat
+    let kunci, tangga = null; if (this.sekali) kunci = '!' + this.sekali.klip; else if (maju) { tangga = beban ? 'pikul' : a === 'lari' && !this.pemain ? 'lari' : this.langkah; kunci = 'maju ' + tangga; } else if (a === 'endap') { const g = (this.v || 0) > .05; kunci = g ? 'maju endap' : 'endapDiam'; if (g) tangga = 'endap'; } else if (a === 'diam') kunci = ngomong && !beban ? 'ngobrol' : 'diam'; else if (a === 'duduk') kunci = ngomong ? 'dudukNgobrol' : 'duduk'; else kunci = a;
+    if (M.pindah(kunci + (beban ? '+' : ''), this.sekali ? .07 : a === 'naik' ? .12 : tangga ? .16 : .26) && !this.sekali) { const k = kunci; if (k === 'kasih') M.t = 0; }
+    if (a === 'naik') { for (let i = 0; i < 15; i++) t[i].rotation.set(0, 0, 0); t[0].position.copy(t[0].userData.r); this.naikMotor(); M.ambil(t); }
+    else {
+      if (this.sekali) { if (M.klip(this.sekali.klip, dt, this.sekali.cepat)) this.sekali = null; } else if (tangga) M.maju(tangga, Math.max(.05, this.v || (a === 'lari' ? 3 : 1.2)), sk, dt); else M.klip(KLIPNYA[kunci] || (punyaKlip(kunci) ? kunci : 'diam'), dt, this.tempo);
+      M.pasang(t); this.tempel(a, beban, tw); M.ambil(t);
     }
-    if (a === 'panggul' || this.memanggul) { this.ik(T.laK, T.lbK, T.tgK, _k1.set(.405, .42, .09), _k2.set(1, -.5, -.2)); }
+    M.lebur(dt); M.pasang(t, M.hasil);
+    // lapisan kecil di atas klip: napas, tangan di setang, kepala menoleh, bicara, kedip
+    const nafas = Math.sin(tw * 1.7) * .5 + .5; t[1].scale.set(1 + nafas * .006, 1, 1 + nafas * .014);
     if (this.tangan) { const [k, n] = this.tangan(this); if (k) this.ik(T.laK, T.lbK, T.tgK, k, _k2.set(.75, -.8, -.45)); if (n) this.ik(T.laN, T.lbN, T.tgN, n, _k2.set(-.75, -.8, -.45)); }
-    // bicara, kedip, menoleh
+    let tuju = 0; if (this.lihat && a !== 'naik') { _a.copy(this.lihat).sub(this.mesh.position); let d = (Math.atan2(_a.x, _a.z) - this.mesh.rotation.y) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; tuju = Math.abs(d) > 2.3 ? 0 : jepit(d, -1.1, 1.1); } this.toleh += (tuju - this.toleh) * (1 - Math.exp(-7 * dt)); if (Math.abs(this.toleh) > .003) { this.miring(1, 0, this.toleh * .2, 0); this.miring(2, 0, this.toleh * .6, 0); }
     this.kedip -= dt; let km = 1; if (this.kedip < .13) km = .12; if (this.kedip < 0) this.kedip = 2 + Math.random() * 3.6; if (a === 'kantuk' || this.merem) km = .12; t[T.mata].scale.y = km;
-    if (this.bicara > 0) { this.bicara -= dt; const m = Math.abs(Math.sin(tw * 13) * Math.sin(tw * 5.3 + 1)); t[T.mulut].scale.set(1 - m * .25, 1 + m * 2.4, 1); t[2].rotation.x += Math.sin(tw * 6) * .05; t[2].rotation.y += Math.sin(tw * 2.1) * .07; if (a === 'diam') { t[T.laN].rotation.x = -.5 - Math.sin(tw * 4.2) * .22; t[T.lbN].rotation.x = -.95 - Math.sin(tw * 5.1) * .28; } } else t[T.mulut].scale.set(1, 1, 1);
-    if (this.lihat && a !== 'naik') { _a.copy(this.lihat).sub(this.mesh.position); const y = Math.atan2(_a.x, _a.z); let d = (y - this.mesh.rotation.y) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; t[2].rotation.y += jepit(d, -1.1, 1.1) * .8; }
+    if (this.bicara > 0) { const m = this.mulut ?? Math.abs(Math.sin(tw * 13) * Math.sin(tw * 5.3 + 1)); t[T.mulut].scale.set(1 - m * .25, 1 + m * 2.4, 1); this.miring(2, Math.sin(tw * 6) * .04 + m * .05, Math.sin(tw * 2.1) * .07, Math.sin(tw * 1.3) * .03); } else t[T.mulut].scale.set(1, 1, 1);
+    if (a === 'telepon' && !this.hp) { this.hp = new THREE.Mesh(new THREE.BoxGeometry(.012, .13, .066), new THREE.MeshLambertMaterial({ color: '#23272f' })); this.hp.position.set(.031, -.062, .012); t[T.tgN].add(this.hp); } if (this.hp) this.hp.visible = a === 'telepon';
   }
+  // bagian yang tidak punya klip jadi, ditempel di atas klip yang paling dekat
+  tempel(a, beban, tw) {
+    const t = this.t; if (this.buka) { this.miring(T.laK, 0, 0, this.buka); this.miring(T.laN, 0, 0, -this.buka); }
+    if (a === 'duduk' || a === 'kantuk' || a === 'pusing') { t[0].position.y += (this.tinggiDuduk ?? .46) - .422; if (a === 'kantuk') { this.miring(1, .1, 0, 0); this.miring(2, .34 + Math.sin(tw * .9) * .08, 0, .18); } if (a === 'pusing') { this.miring(1, .24, 0, 0); this.miring(2, .26 + Math.sin(tw * 1.3) * .03, Math.sin(tw * 1.1) * .12, 0); this.ik(T.laK, T.lbK, T.tgK, _k1.set(.15, .36, .17), _k2.set(1, -.7, .5)); this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.15, .36, .17), _k2.set(-1, -.7, .5)); } }
+    else if (a === 'pinggang') { this.ik(T.laK, T.lbK, T.tgK, _k1.set(.165, -.1, .06), _k2.set(1, 0, -.6)); this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.165, -.1, .06), _k2.set(-1, 0, -.6)); }
+    else if (a === 'lambai') { const s = Math.sin(tw * 8.5); t[T.laN].rotation.set(-.2, 0, -2.5 + s * .1); t[T.lbN].rotation.set(0, 0, -.3 + Math.sin(tw * 8.5 - .5) * .42); t[T.tgN].rotation.set(0, 0, Math.sin(tw * 8.5 - 1) * .25); this.miring(1, 0, 0, .03 + s * .012); this.miring(2, 0, 0, .07 + s * .02); }
+    else if (a === 'hormat') this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.11, .5, .12), _k2.set(-1, .15, .1));
+    else if (a === 'pegang') { this.ik(T.laK, T.lbK, T.tgK, _k1.set(.1, .06, .28), _k2.set(.6, -1, -.2)); this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.1, .06, .28), _k2.set(-.6, -1, -.2)); }
+    else if (a === 'sapu') { const s = Math.sin(tw * 3.2); this.miring(1, .22, s * .25, 0); this.ik(T.laK, T.lbK, T.tgK, _k1.set(.1 + s * .06, .02, .3), _k2.set(1, -.6, 0)); this.ik(T.laN, T.lbN, T.tgN, _k1.set(-.02 + s * .1, -.14, .32), _k2.set(-1, -.4, 0)); }
+    if (beban) { this.miring(1, this.sekali ? 0 : .12, 0, .08); this.miring(2, 0, 0, -.13); this.ik(T.laK, T.lbK, T.tgK, _k1.set(.405, .42, .09), _k2.set(1, -.5, -.2)); }
+  }
+  naikMotor() { const t = this.t, R0 = t[0]; R0.position.set(0, .835, -.13 + this.condong * .02); R0.rotation.x = -.05; t[1].rotation.x = .2 + this.condong * .12; t[1].rotation.y = this.belok ? this.belok * .1 : 0; t[2].rotation.x = -.14 - this.condong * .1; t[2].rotation.y = (this.belok || 0) * .35;
+    this.ik(T.phK, T.btK, T.kkK, _k1.set(.2, -.5, .19), _k2.set(.42, .35, 1)); this.ik(T.phN, T.btN, T.kkN, _k1.set(-.2, -.5, .19), _k2.set(-.42, .35, 1)); t[T.kkK].rotation.x = -.1; t[T.kkN].rotation.x = -.1; if (this.injak) this.ik(T.phK, T.btK, T.kkK, _k1.set(.3, -.755, .1), _k2.set(.5, .2, 1)); }
 }
+const KLIPNYA = { kantuk: 'duduk', pusing: 'duduk', pinggang: 'diam', lambai: 'diam', hormat: 'diam', pegang: 'diam', sapu: 'diam', panggul: 'diam' }, _eu = new THREE.Euler();
 const _k1 = new V3(), _k2 = new V3();
 export { T as TULANG };
 
@@ -161,8 +166,8 @@ export const WARGA = {
   burt: { cewek: 1, lebar: 1.12, kulit: '#e2a77a', perut: .05, kepala: 'jilbab', jilbab: '#e07a9a', baju: { jenis: 'daster', warna: '#8a5cc0', lengan: 'pendek', motif: L.daun, su: 2.6, sampai: .3 }, bawah: { jenis: 'x' }, sandal: '#e8b23a' },
   mpok: { cewek: 1, lebar: 1.16, kulit: '#d69566', perut: .06, kepala: 'gelung', baju: { jenis: 'daster', warna: '#e8603c', lengan: 'pendek', motif: L.daun, su: 2.6, sampai: .32 }, bawah: { jenis: 'x' }, sandal: '#3a7ad0' },
   budanang: { cewek: 1, kulit: '#ecb785', kepala: 'jilbab', jilbab: '#5a7a4a', baju: { jenis: 'gamis', warna: '#7f9a6a', lengan: 'panjang' }, bawah: { jenis: 'x' }, sandal: '#2a2a30' },
-  provost: { kulit: '#ab734d', kepala: 'helmprovost', baju: { jenis: 'kemeja', warna: '#5d6b46', lengan: 'panjang', kancing: 1 }, bawah: { jenis: 'panjang', warna: '#56643f' }, sabuk: '#f4f4ef', ban: '#1b3f8f', boots: 1 },
-  prajurit: { kulit: '#b67b51', kepala: 'cepak', baju: { jenis: 'kaos', warna: '#4d5a3a', lengan: 'pendek' }, bawah: { jenis: 'pendek', warna: '#23262a' }, sepatu: '#f3f3ef' },
+  provost: { langkah: 'tegap', kulit: '#ab734d', kepala: 'helmprovost', baju: { jenis: 'kemeja', warna: '#5d6b46', lengan: 'panjang', kancing: 1 }, bawah: { jenis: 'panjang', warna: '#56643f' }, sabuk: '#f4f4ef', ban: '#1b3f8f', boots: 1 },
+  prajurit: { langkah: 'tegap', kulit: '#b67b51', kepala: 'cepak', baju: { jenis: 'kaos', warna: '#4d5a3a', lengan: 'pendek' }, bawah: { jenis: 'pendek', warna: '#23262a' }, sepatu: '#f3f3ef' },
   haji: { lebar: 1.06, kulit: '#c78a5f', perut: .06, uban: 1, jenggot: 1, kepala: 'peci', topi: '#f4f4f0', baju: { jenis: 'koko', warna: '#f3f1e8', lengan: 'panjang', kancing: 1 }, bawah: { jenis: 'sarung', warna: '#2f6a54' }, sandal: '#5a3a26' },
   bapak: { lebar: 1.08, kulit: '#c78a5f', perut: .07, kumis: 1, kepala: 'botak', baju: { jenis: 'singlet', warna: '#f2f2ee', lengan: 'buntung' }, bawah: { jenis: 'sarung', warna: '#3a5a9a' }, sandal: '#b03a2a' },
   mas: { kulit: '#d69566', kepala: 'pendek', baju: { jenis: 'kaos', warna: '#2d3f78', lengan: 'pendek', garis: '#e8e4da' }, bawah: { jenis: 'panjang', warna: '#2b2f38' }, sepatu: '#e9e6de' },
@@ -174,7 +179,7 @@ export const WARGA = {
   enjel: { cewek: 1, kulit: '#e2a775', skala: .65, kepalaBesar: 1.27, kepala: 'kuncir', duakuncir: 1, baju: { jenis: 'daster', warna: '#f2c84a', lengan: 'pendek', sampai: .44 }, bawah: { jenis: 'x' }, sandal: '#e8407a' },
   romlah: { cewek: 1, lebar: 1.1, kulit: '#d9a074', perut: .05, kepala: 'jilbab', jilbab: '#2f7fa8', baju: { jenis: 'gamis', warna: '#d8a03a', lengan: 'panjang', motif: L.daun, su: 2.4 }, bawah: { jenis: 'x' }, sandal: '#7a2f38' },
   yati: { cewek: 1, kulit: '#dfae82', kepala: 'kuncir', poni: 1, pita: '#d8231f', baju: { jenis: 'kaos', warna: '#ffd02e', lengan: 'pendek' }, bawah: { jenis: 'panjang', warna: '#3b4a78' }, sepatu: '#f0eee8' },
-  rusdi: { kulit: '#c48a5e', perut: .05, kepala: 'pendek', baju: { jenis: 'kemeja', warna: '#dfe6ee', lengan: 'panjang', kancing: 1 }, bawah: { jenis: 'panjang', warna: '#2b2f38' }, sabuk: '#3a2a1c', sepatu: '#1d1d20' },
-  provostmuda: { kulit: '#c58f62', kepala: 'helmprovost', baju: { jenis: 'kemeja', warna: '#5d6b46', lengan: 'panjang', kancing: 1 }, bawah: { jenis: 'panjang', warna: '#56643f' }, sabuk: '#f4f4ef', ban: '#1b3f8f', boots: 1 },
+  rusdi: { langkah: 'tegap', kulit: '#c48a5e', perut: .05, kepala: 'pendek', baju: { jenis: 'kemeja', warna: '#dfe6ee', lengan: 'panjang', kancing: 1 }, bawah: { jenis: 'panjang', warna: '#2b2f38' }, sabuk: '#3a2a1c', sepatu: '#1d1d20' },
+  provostmuda: { langkah: 'tegap', kulit: '#c58f62', kepala: 'helmprovost', baju: { jenis: 'kemeja', warna: '#5d6b46', lengan: 'panjang', kancing: 1 }, bawah: { jenis: 'panjang', warna: '#56643f' }, sabuk: '#f4f4ef', ban: '#1b3f8f', boots: 1 },
   sd: { kulit: '#d09161', skala: .72, kepalaBesar: 1.2, kepala: 'topi', topi: '#c9201c', baju: { jenis: 'kemeja', warna: '#f6f6f2', lengan: 'pendek', kancing: 1 }, bawah: { jenis: 'pendek', warna: '#c9201c' }, sepatu: '#1c1c20' },
 };
